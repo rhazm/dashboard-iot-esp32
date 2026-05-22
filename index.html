@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Dashboard - ESP32</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #f4f7f6;
+            margin-top: 80px;
+        }
+        .panel {
+            background: white;
+            width: 320px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h2 { color: #2c3e50; margin-bottom: 10px; }
+        #status-teks {
+            font-weight: 600;
+            color: #f39c12;
+            margin-bottom: 20px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 12px;
+            transition: 0.2s;
+        }
+        .btn-on { background-color: #27ae60; }
+        .btn-on:hover { background-color: #219653; }
+        .btn-off { background-color: #e74c3c; }
+        .btn-off:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="panel">
+        <h2>Kontrol Plant</h2>
+        <div id="status-teks">Status: Inisialisasi...</div>
+        
+        <button class="btn-on" onclick="kirimInstruksi('ON')">NYALAKAN LED</button>
+        <button class="btn-off" onclick="kirimInstruksi('OFF')">MATIKAN LED</button>
+    </div>
+
+    <script>
+        // --- Konfigurasi MQTT Websocket ---
+        const mqtt_broker = "broker.emqx.io";
+        const mqtt_port = 8083; // Port untuk WebSocket
+        const mqtt_topic = "kampus/proyek/esp32/led"; // Harus sama dengan ESP32
+        
+        const client_id = "WebDash_" + Math.random().toString(16).substr(2, 8);
+        const client = new Paho.MQTT.Client(mqtt_broker, mqtt_port, client_id);
+
+        client.onConnectionLost = function(response) {
+            if (response.errorCode !== 0) {
+                document.getElementById("status-teks").innerHTML = "Status: Terputus ⚠️";
+                document.getElementById("status-teks").style.color = "#e74c3c";
+            }
+        };
+
+        client.connect({
+            onSuccess: function() {
+                document.getElementById("status-teks").innerHTML = "Status: Terhubung ✅";
+                document.getElementById("status-teks").style.color = "#27ae60";
+            },
+            onFailure: function() {
+                document.getElementById("status-teks").innerHTML = "Status: Gagal Koneksi ❌";
+                document.getElementById("status-teks").style.color = "#e74c3c";
+            }
+        });
+
+        function kirimInstruksi(perintah) {
+            if (client.isConnected()) {
+                const pesan = new Paho.MQTT.Message(perintah);
+                pesan.destinationName = mqtt_topic;
+                client.send(pesan);
+            } else {
+                alert("Menunggu koneksi ke Broker...");
+            }
+        }
+    </script>
+
+</body>
+</html>
